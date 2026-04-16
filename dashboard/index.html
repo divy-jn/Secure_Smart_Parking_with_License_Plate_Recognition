@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Secure Smart Parking</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="backdrop"></div>
+  <header class="hero">
+    <div class="hero-content">
+      <p class="eyebrow">Secure Smart Parking</p>
+      <h1>License Plate Recognition Control Center</h1>
+      <p class="subtitle">YOLOv8 detection, OCR extraction, and encrypted parking logs in one place.</p>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card" id="auth-card">
+      <h2>API Access</h2>
+      <label class="field">
+        <span>API Key</span>
+        <input id="apiKey" type="password" placeholder="Enter API key" />
+      </label>
+      <button id="saveKey" class="btn">Save Key</button>
+      <p class="hint">Keys are stored locally in your browser.</p>
+    </section>
+
+    <section class="card">
+      <h2>Manual Entry</h2>
+      <form id="entryForm">
+        <label class="field">
+          <span>Plate Number</span>
+          <input id="entryPlate" type="text" placeholder="ABC1234" />
+        </label>
+        <button class="btn">Log Entry</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Manual Exit</h2>
+      <form id="exitForm">
+        <label class="field">
+          <span>Plate Number</span>
+          <input id="exitPlate" type="text" placeholder="ABC1234" />
+        </label>
+        <button class="btn">Log Exit</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Detect From Image</h2>
+      <form id="detectForm">
+        <label class="field">
+          <span>Upload Image</span>
+          <input id="detectFile" type="file" accept="image/*" />
+        </label>
+        <button class="btn">Run Detection</button>
+      </form>
+      <div class="result" id="detectResult">No detection yet.</div>
+    </section>
+
+    <section class="card wide">
+      <h2>Active Vehicles</h2>
+      <div class="table" id="vehiclesTable"></div>
+    </section>
+
+    <section class="card wide">
+      <h2>Recent Logs</h2>
+      <div class="table" id="logsTable"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span id="statusMessage">Ready.</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
