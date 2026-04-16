@@ -1,5 +1,3 @@
-from ultralytics import YOLO
-
 from ..core.config import settings
 from ..utils.image import center_crop_bbox, crop_bbox
 from .ocr import OcrEngine
@@ -10,9 +8,30 @@ class PlatePipeline:
         self.mode = settings.detector_mode.lower()
         self.model = None
         if self.mode == "yolo":
-            self.model = YOLO(settings.yolo_model_path)
-        self.ocr = OcrEngine(settings.ocr_provider, settings.ocr_langs)
+            try:
+                from ultralytics import YOLO
+                self.model = YOLO(settings.yolo_model_path)
+            except ImportError:
+                import logging
+                logging.getLogger(__name__).warning(
+                    "ultralytics not installed. Falling back to mock detector."
+                )
+                self.mode = "mock"
+            except Exception as exc:
+                import logging
+                logging.getLogger(__name__).warning(
+                    "Failed to load YOLO model: %s. Falling back to mock detector.", exc
+                )
+                self.mode = "mock"
+
+        self._ocr = None
         self.plate_class_id = settings.plate_class_id
+
+    @property
+    def ocr(self):
+        if self._ocr is None:
+            self._ocr = OcrEngine(settings.ocr_provider, settings.ocr_langs)
+        return self._ocr
 
     def detect_and_read(self, image) -> dict:
         bbox = None

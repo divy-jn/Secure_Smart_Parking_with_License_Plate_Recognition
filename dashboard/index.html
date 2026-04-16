@@ -3,78 +3,418 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Secure Smart Parking</title>
+  <title>SecurePark LPR — Parking Operations Console</title>
+  <meta name="description" content="SecurePark LPR Operations Console — Live camera capture and image upload for license plate recognition, parking management, and IoT gate control." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="backdrop"></div>
-  <header class="hero">
-    <div class="hero-content">
-      <p class="eyebrow">Secure Smart Parking</p>
-      <h1>License Plate Recognition Control Center</h1>
-      <p class="subtitle">YOLOv8 detection, OCR extraction, and encrypted parking logs in one place.</p>
+
+  <!-- ============ LOGIN VIEW ============ -->
+  <div id="loginView" class="login-view">
+    <div class="login-bg-orbs">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
     </div>
-  </header>
+    <div class="login-card" id="loginCard">
+      <div class="login-logo">
+        <svg class="login-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="14" width="40" height="22" rx="6" stroke="url(#g1)" stroke-width="2.5"/>
+          <circle cx="14" cy="30" r="4" stroke="url(#g1)" stroke-width="2"/>
+          <circle cx="34" cy="30" r="4" stroke="url(#g1)" stroke-width="2"/>
+          <path d="M10 14L14 6H34L38 14" stroke="url(#g1)" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="18" y="18" width="12" height="6" rx="2" fill="url(#g1)" opacity="0.3"/>
+          <defs><linearGradient id="g1" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#6C5CE7"/><stop offset="1" stop-color="#00D2FF"/></linearGradient></defs>
+        </svg>
+      </div>
+      <h1 class="login-title">SecurePark <span class="login-accent">LPR</span></h1>
+      <p class="login-subtitle">Parking Operations Console</p>
+      <div class="login-form">
+        <div class="input-group">
+          <label for="loginUsername">Operator ID</label>
+          <input id="loginUsername" type="text" placeholder="Enter operator ID" autocomplete="username" />
+        </div>
+        <div class="input-group">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" placeholder="Enter password" autocomplete="current-password" />
+        </div>
+        <div class="login-options">
+          <label class="checkbox-label">
+            <input type="checkbox" id="rememberMe" />
+            <span>Stay signed in</span>
+          </label>
+        </div>
+        <button id="loginBtn" class="btn-primary btn-full">
+          <span>Sign In</span>
+          <svg class="btn-arrow" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"/></svg>
+        </button>
+        <p class="login-error" id="loginError"></p>
+      </div>
+      <div class="login-footer">
+        <svg class="lock-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H3.5A1.5 1.5 0 0 0 2 7.5v6A1.5 1.5 0 0 0 3.5 15h9a1.5 1.5 0 0 0 1.5-1.5v-6A1.5 1.5 0 0 0 12.5 6H11.5V4.5A3.5 3.5 0 0 0 8 1zm2.5 5V4.5a2.5 2.5 0 0 0-5 0V6h5z"/></svg>
+        <span>Secured with JWT + AES-256 Encryption</span>
+      </div>
+    </div>
+  </div>
 
-  <main class="grid">
-    <section class="card" id="auth-card">
-      <h2>API Access</h2>
-      <label class="field">
-        <span>API Key</span>
-        <input id="apiKey" type="password" placeholder="Enter API key" />
-      </label>
-      <button id="saveKey" class="btn">Save Key</button>
-      <p class="hint">Keys are stored locally in your browser.</p>
-    </section>
+  <!-- ============ OPERATIONS CONSOLE ============ -->
+  <div id="dashboardView" class="ops-console hidden">
 
-    <section class="card">
-      <h2>Manual Entry</h2>
-      <form id="entryForm">
-        <label class="field">
-          <span>Plate Number</span>
-          <input id="entryPlate" type="text" placeholder="ABC1234" />
-        </label>
-        <button class="btn">Log Entry</button>
-      </form>
-    </section>
+    <!-- ─── Sidebar ─── -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <svg class="sidebar-logo" viewBox="0 0 32 32" fill="none"><rect x="3" y="10" width="26" height="14" rx="4" stroke="url(#gs)" stroke-width="2"/><circle cx="10" cy="20" r="2.5" stroke="url(#gs)" stroke-width="1.5"/><circle cx="22" cy="20" r="2.5" stroke="url(#gs)" stroke-width="1.5"/><path d="M7 10L10 4H22L25 10" stroke="url(#gs)" stroke-width="2" stroke-linecap="round"/><defs><linearGradient id="gs" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#6C5CE7"/><stop offset="1" stop-color="#00D2FF"/></linearGradient></defs></svg>
+        <div class="brand-info">
+          <span class="brand-name">SecurePark</span>
+          <span class="brand-sub">Operations</span>
+        </div>
+      </div>
 
-    <section class="card">
-      <h2>Manual Exit</h2>
-      <form id="exitForm">
-        <label class="field">
-          <span>Plate Number</span>
-          <input id="exitPlate" type="text" placeholder="ABC1234" />
-        </label>
-        <button class="btn">Log Exit</button>
-      </form>
-    </section>
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button class="sidebar-link active" data-tab="operations">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"/></svg>
+          <span>Vehicle Processing</span>
+        </button>
+        <button class="sidebar-link" data-tab="parking">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          <span>Parking Status</span>
+        </button>
+        <button class="sidebar-link" data-tab="iot">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"/></svg>
+          <span>IoT & Hardware</span>
+        </button>
+        <button class="sidebar-link" data-tab="logs">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"/></svg>
+          <span>Activity Logs</span>
+        </button>
+      </nav>
 
-    <section class="card">
-      <h2>Detect From Image</h2>
-      <form id="detectForm">
-        <label class="field">
-          <span>Upload Image</span>
-          <input id="detectFile" type="file" accept="image/*" />
-        </label>
-        <button class="btn">Run Detection</button>
-      </form>
-      <div class="result" id="detectResult">No detection yet.</div>
-    </section>
+      <div class="sidebar-footer">
+        <div class="shift-info">
+          <div class="shift-badge">
+            <span class="pulse-dot pulse-green"></span>
+            <span>On Shift</span>
+          </div>
+          <div class="shift-time" id="shiftClock">--:--:--</div>
+        </div>
+        <div class="operator-bar">
+          <div class="op-avatar" id="opAvatar"><span>A</span></div>
+          <div class="op-info">
+            <span class="op-name" id="opName">Operator</span>
+            <span class="op-role">Parking Attendant</span>
+          </div>
+          <button id="logoutBtn" class="btn-icon-only" title="Sign Out">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
 
-    <section class="card wide">
-      <h2>Active Vehicles</h2>
-      <div class="table" id="vehiclesTable"></div>
-    </section>
+    <!-- ─── Main Content ─── -->
+    <main class="main-area">
 
-    <section class="card wide">
-      <h2>Recent Logs</h2>
-      <div class="table" id="logsTable"></div>
-    </section>
-  </main>
+      <!-- Top Bar -->
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <button class="menu-toggle" id="menuToggle">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h6a1 1 0 110 2H4a1 1 0 01-1-1z"/></svg>
+          </button>
+          <h1 class="page-title" id="pageTitle">Vehicle Processing</h1>
+        </div>
+        <div class="top-bar-right">
+          <div class="live-clock" id="liveClock">--:--</div>
+          <div class="quick-stats">
+            <div class="qs-item qs-green">
+              <span class="qs-val" id="qsAvail">—</span>
+              <span class="qs-label">Free</span>
+            </div>
+            <div class="qs-item qs-violet">
+              <span class="qs-val" id="qsOccupied">—</span>
+              <span class="qs-label">Occupied</span>
+            </div>
+            <div class="qs-item qs-amber">
+              <span class="qs-val" id="qsRevenue">—</span>
+              <span class="qs-label">Revenue</span>
+            </div>
+          </div>
+        </div>
+      </header>
 
-  <footer class="footer">
-    <span id="statusMessage">Ready.</span>
-  </footer>
+      <!-- Toast Container -->
+      <div id="toastContainer" class="toast-container"></div>
+
+      <!-- ═══ TAB: Vehicle Processing (Main Operations) ═══ -->
+      <section id="tabOperations" class="tab-content active">
+        <div class="ops-grid">
+
+          <!-- LEFT: Camera & Upload Panel -->
+          <div class="ops-panel panel-capture">
+            <div class="panel-tabs">
+              <button class="ptab active" data-source="camera" id="cameraPTab">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 5a2 2 0 00-2 2v6a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2H4zm12 1l4-2v10l-4-2V6z"/></svg>
+                Live Camera
+              </button>
+              <button class="ptab" data-source="upload" id="uploadPTab">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM6.293 6.707a1 1 0 010-1.414l3-3a1 1 0 011.414 0l3 3a1 1 0 01-1.414 1.414L11 5.414V13a1 1 0 11-2 0V5.414L7.707 6.707a1 1 0 01-1.414 0z"/></svg>
+                Upload Image
+              </button>
+            </div>
+
+            <!-- Camera Source -->
+            <div class="source-panel" id="cameraPanel">
+              <div class="camera-viewport" id="cameraViewport">
+                <video id="cameraFeed" autoplay playsinline muted></video>
+                <canvas id="cameraCanvas" class="hidden"></canvas>
+                <div class="camera-overlay" id="cameraOverlay">
+                  <div class="cam-crosshair"></div>
+                </div>
+                <div class="camera-off-msg" id="cameraOffMsg">
+                  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 10a4 4 0 014-4h20a4 4 0 014 4v2l8-4v24l-8-4v2a4 4 0 01-4 4H10a4 4 0 01-4-4V10z"/><circle cx="20" cy="22" r="6"/></svg>
+                  <p>Camera not started</p>
+                  <button class="btn-primary" id="startCameraBtn">
+                    <svg viewBox="0 0 20 20" fill="currentColor" class="btn-icon"><path d="M4 5a2 2 0 00-2 2v6a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2H4zm12 1l4-2v10l-4-2V6z"/></svg>
+                    Start Camera
+                  </button>
+                </div>
+                <div class="cam-status-bar" id="camStatusBar">
+                  <span class="cam-status-dot"></span>
+                  <span id="camStatusText">Offline</span>
+                  <span class="cam-resolution" id="camResolution"></span>
+                </div>
+              </div>
+              <div class="camera-controls" id="cameraControls">
+                <button class="btn-capture" id="captureBtn" disabled title="Capture Frame">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
+                </button>
+                <button class="btn-secondary btn-sm" id="stopCameraBtn" disabled>Stop Camera</button>
+                <select id="cameraSelect" class="cam-select">
+                  <option value="">Select camera…</option>
+                </select>
+              </div>
+              <!-- Captured frame preview -->
+              <div class="capture-preview hidden" id="capturePreview">
+                <div class="capture-label">Captured Frame</div>
+                <img id="capturedImg" alt="Captured frame" />
+                <div class="capture-actions">
+                  <button class="btn-ghost btn-sm" id="discardCaptureBtn">Discard</button>
+                  <button class="btn-primary btn-sm" id="detectCaptureBtn">
+                    <svg viewBox="0 0 20 20" fill="currentColor" class="btn-icon"><path d="M9 9a2 2 0 114 0 2 2 0 01-4 0z"/><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a4 4 0 00-3.446 6.032l-2.261 2.26a1 1 0 101.414 1.415l2.261-2.261A4 4 0 1011 5z"/></svg>
+                    Detect Plate
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Upload Source -->
+            <div class="source-panel hidden" id="uploadPanel">
+              <div class="upload-zone" id="uploadZone">
+                <svg class="upload-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M28 8H12a4 4 0 00-4 4v24a4 4 0 004 4h24a4 4 0 004-4V20L28 8z"/><polyline points="28 8 28 20 40 20"/><line x1="24" y1="26" x2="24" y2="38"/><polyline points="18 32 24 26 30 32"/></svg>
+                <h3>Drop vehicle image here</h3>
+                <p>or click to browse • JPG, PNG, WEBP</p>
+                <button class="btn-secondary btn-sm" id="browseBtn">Browse Files</button>
+                <input type="file" id="uploadFileInput" accept="image/*" class="hidden-input" />
+              </div>
+              <div class="upload-preview hidden" id="uploadPreview">
+                <div class="capture-label">Uploaded Image</div>
+                <img id="uploadedImg" alt="Uploaded vehicle" />
+                <div class="capture-actions">
+                  <button class="btn-ghost btn-sm" id="clearUploadBtn">Clear</button>
+                  <button class="btn-primary btn-sm" id="detectUploadBtn">
+                    <svg viewBox="0 0 20 20" fill="currentColor" class="btn-icon"><path d="M9 9a2 2 0 114 0 2 2 0 01-4 0z"/><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a4 4 0 00-3.446 6.032l-2.261 2.26a1 1 0 101.414 1.415l2.261-2.261A4 4 0 1011 5z"/></svg>
+                    Detect Plate
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: Detection Results & Actions -->
+          <div class="ops-panel panel-actions">
+            <!-- Detection Result -->
+            <div class="result-block" id="resultBlock">
+              <div class="result-idle" id="resultIdle">
+                <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.3"><rect x="8" y="18" width="40" height="22" rx="5"/><line x1="16" y1="29" x2="40" y2="29" stroke-dasharray="4 3"/></svg>
+                <p>Capture or upload an image to detect the license plate</p>
+              </div>
+              <div class="result-detected hidden" id="resultDetected">
+                <div class="detected-plate-box">
+                  <span class="dp-label">Detected License Plate</span>
+                  <div class="dp-number" id="dpNumber">—</div>
+                  <div class="dp-meta">
+                    <span class="dp-conf" id="dpConf">Confidence: —</span>
+                    <span class="dp-model">YOLOv8 + OCR</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="action-block">
+              <h3 class="action-title">Quick Actions</h3>
+              <div class="action-btns">
+                <button class="action-btn action-entry" id="actionEntryBtn" disabled>
+                  <div class="ab-icon ab-green">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><line x1="21" y1="3" x2="14" y2="10"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>
+                  </div>
+                  <div>
+                    <span class="ab-label">Log Entry</span>
+                    <span class="ab-desc">Vehicle entering lot</span>
+                  </div>
+                </button>
+                <button class="action-btn action-exit" id="actionExitBtn" disabled>
+                  <div class="ab-icon ab-red">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 21 3 21 3 15"/><line x1="3" y1="21" x2="10" y2="14"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>
+                  </div>
+                  <div>
+                    <span class="ab-label">Log Exit</span>
+                    <span class="ab-desc">Vehicle leaving lot</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Manual Input -->
+            <div class="manual-block">
+              <h3 class="action-title">Manual Plate Input</h3>
+              <div class="manual-row">
+                <input id="manualPlate" type="text" placeholder="e.g. KA01AB1234" maxlength="16" class="plate-input" />
+                <button class="btn-entry-sm" id="manualEntryBtn" title="Log Entry">
+                  <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z"/></svg>
+                </button>
+                <button class="btn-exit-sm" id="manualExitBtn" title="Log Exit">
+                  <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM7 9a1 1 0 000 2h6a1 1 0 100-2H7z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Gate Control -->
+            <div class="gate-block">
+              <div class="gate-header">
+                <h3 class="action-title">Gate Control</h3>
+                <div class="gate-status" id="gateStatus">
+                  <span class="pulse-dot pulse-green"></span>
+                  <span>Closed</span>
+                </div>
+              </div>
+              <button class="btn-gate" id="openGateBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+                Open Gate Manually
+              </button>
+            </div>
+
+            <!-- Recent Activity Mini-feed -->
+            <div class="recent-block">
+              <h3 class="action-title">Recent Activity</h3>
+              <div class="recent-feed" id="recentFeed">
+                <p class="feed-empty">No recent activity</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ TAB: Parking Status ═══ -->
+      <section id="tabParking" class="tab-content">
+        <div class="parking-header">
+          <div class="stats-row">
+            <div class="stat-card stat-total">
+              <div class="sc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+              <div class="sc-data"><span class="sc-val" id="statTotal">—</span><span class="sc-label">Total Spots</span></div>
+            </div>
+            <div class="stat-card stat-occupied">
+              <div class="sc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+              <div class="sc-data"><span class="sc-val" id="statOcc">—</span><span class="sc-label">Occupied</span></div>
+              <div class="sc-bar"><div class="sc-bar-fill" id="occBar"></div></div>
+            </div>
+            <div class="stat-card stat-avail">
+              <div class="sc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+              <div class="sc-data"><span class="sc-val" id="statAvail">—</span><span class="sc-label">Available</span></div>
+            </div>
+            <div class="stat-card stat-rev">
+              <div class="sc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+              <div class="sc-data"><span class="sc-val" id="statRev">—</span><span class="sc-label">Today Revenue</span></div>
+            </div>
+            <div class="stat-card stat-entries">
+              <div class="sc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><line x1="21" y1="3" x2="14" y2="10"/><path d="M3 21V5a2 2 0 0 1 2-2h5"/></svg></div>
+              <div class="sc-data"><span class="sc-val" id="statEntries">—</span><span class="sc-label">Today Entries</span></div>
+            </div>
+            <div class="stat-card stat-exits">
+              <div class="sc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 21 3 21 3 15"/><line x1="3" y1="21" x2="10" y2="14"/><path d="M21 3h-5a2 2 0 0 0-2 2v5"/></svg></div>
+              <div class="sc-data"><span class="sc-val" id="statExits">—</span><span class="sc-label">Today Exits</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-header">
+            <h2>Active Vehicles in Lot</h2>
+            <div class="card-actions">
+              <span class="vehicle-count" id="vehicleCount">0 vehicles</span>
+              <button class="btn-ghost btn-sm" id="refreshVehiclesBtn" title="Refresh">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"/></svg>
+                Refresh
+              </button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="data-table" id="vehiclesTable">
+              <thead><tr><th>Plate</th><th>Entry Time</th><th>Duration</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="vehiclesBody"><tr class="empty-row"><td colspan="5">No active vehicles</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ TAB: IoT & Hardware ═══ -->
+      <section id="tabIot" class="tab-content">
+        <div class="iot-gateway-bar" id="gatewayBar">
+          <div class="gateway-indicator">
+            <span class="pulse-dot pulse-green"></span>
+            <span>Gateway: <strong id="gatewayStatus">Checking…</strong></span>
+          </div>
+          <button class="btn-ghost btn-sm" id="refreshIotBtn">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"/></svg>
+            Refresh
+          </button>
+        </div>
+        <div class="iot-grid" id="iotGrid"></div>
+      </section>
+
+      <!-- ═══ TAB: Activity Logs ═══ -->
+      <section id="tabLogs" class="tab-content">
+        <div class="glass-card">
+          <div class="card-header">
+            <h2>Activity Log</h2>
+            <div class="card-actions">
+              <div class="search-box">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"/></svg>
+                <input id="logSearch" type="text" placeholder="Search plate…" />
+              </div>
+              <button class="btn-ghost btn-sm" id="refreshLogsBtn">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="data-table" id="logsTable">
+              <thead><tr><th>ID</th><th>Plate</th><th>Entry</th><th>Exit</th><th>Duration</th><th>Status</th></tr></thead>
+              <tbody id="logsBody"><tr class="empty-row"><td colspan="6">No logs</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay hidden">
+    <div class="spinner"></div>
+    <p id="loadingText">Processing…</p>
+  </div>
 
   <script src="app.js"></script>
 </body>

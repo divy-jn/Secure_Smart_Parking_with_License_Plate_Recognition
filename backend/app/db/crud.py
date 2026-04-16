@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Tuple
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from .models import VehicleLog
@@ -68,6 +69,52 @@ def list_logs(db: Session, limit: int = 50) -> List[VehicleLog]:
         .limit(limit)
         .all()
     )
+
+
+def count_active(db: Session) -> int:
+    return db.query(func.count(VehicleLog.id)).filter(VehicleLog.status == "IN").scalar() or 0
+
+
+def get_today_entries(db: Session) -> int:
+    today_start = _now().replace(hour=0, minute=0, second=0, microsecond=0)
+    return (
+        db.query(func.count(VehicleLog.id))
+        .filter(VehicleLog.entry_time >= today_start)
+        .scalar()
+        or 0
+    )
+
+
+def get_today_exits(db: Session) -> int:
+    today_start = _now().replace(hour=0, minute=0, second=0, microsecond=0)
+    return (
+        db.query(func.count(VehicleLog.id))
+        .filter(
+            VehicleLog.exit_time >= today_start,
+            VehicleLog.status == "OUT",
+        )
+        .scalar()
+        or 0
+    )
+
+
+def get_today_revenue(db: Session, hourly_rate: float) -> float:
+    today_start = _now().replace(hour=0, minute=0, second=0, microsecond=0)
+    exited_today = (
+        db.query(VehicleLog)
+        .filter(
+            VehicleLog.exit_time >= today_start,
+            VehicleLog.status == "OUT",
+        )
+        .all()
+    )
+    total = 0.0
+    for record in exited_today:
+        if record.entry_time and record.exit_time:
+            duration = record.exit_time - record.entry_time
+            hours = max(duration.total_seconds() / 3600, 1.0)
+            total += hours * hourly_rate
+    return round(total, 2)
 
 
 def serialize_vehicle(record: VehicleLog) -> dict:

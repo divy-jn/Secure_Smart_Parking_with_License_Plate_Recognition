@@ -1,3 +1,6 @@
+from datetime import datetime, timezone
+from typing import Optional
+
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
@@ -11,6 +14,10 @@ from ..schemas import (
     DetectResponse,
     EntryRequest,
     ExitRequest,
+    IoTDeviceStatus,
+    IoTStatusResponse,
+    StatsResponse,
+    UploadDetectResponse,
     VehicleLogResponse,
     VehiclesResponse,
 )
@@ -49,6 +56,32 @@ async def detect_plate(file: UploadFile = File(...)) -> DetectResponse:
         plate_number=plate_number,
         confidence=result["confidence"],
         bbox=result["bbox"],
+    )
+
+
+@router.post(
+    "/upload-detect",
+    response_model=UploadDetectResponse,
+    dependencies=[Depends(require_auth)],
+)
+async def upload_and_detect(file: UploadFile = File(...)) -> UploadDetectResponse:
+    """Upload an image for license plate detection and return detection results."""
+    image_bytes = await file.read()
+    image = decode_image_bytes(image_bytes)
+
+    result = detect_plate_from_image(image)
+    plate_number = normalize_plate(result["plate_text"])
+
+    if plate_number:
+        message = f"License plate detected: {plate_number}"
+    else:
+        message = "No license plate detected in the uploaded image."
+
+    return UploadDetectResponse(
+        plate_number=plate_number,
+        confidence=result["confidence"],
+        bbox=result["bbox"],
+        message=message,
     )
 
 
@@ -121,3 +154,101 @@ def list_logs(limit: int = 50, db: Session = Depends(get_db)) -> VehiclesRespons
     records = crud.list_logs(db, limit=limit)
     items = [crud.serialize_vehicle(record) for record in records]
     return VehiclesResponse(count=len(items), items=items)
+
+
+@router.get(
+    "/stats",
+    response_model=StatsResponse,
+    dependencies=[Depends(require_auth)],
+)
+def get_stats(db: Session = Depends(get_db)) -> StatsResponse:
+    occupied = crud.count_active(db)
+    total = settings.total_parking_spots
+    available = max(0, total - occupied)
+    today_entries = crud.get_today_entries(db)
+    today_exits = crud.get_today_exits(db)
+    today_revenue = crud.get_today_revenue(db, settings.hourly_rate)
+    occupancy_rate = round((occupied / total) * 100, 1) if total > 0 else 0.0
+
+    return StatsResponse(
+        total_spots=total,
+        occupied=occupied,
+        available=available,
+        today_entries=today_entries,
+        today_exits=today_exits,
+        today_revenue=today_revenue,
+        occupancy_rate=occupancy_rate,
+    )
+
+
+@router.get(
+    "/iot/status",
+    response_model=IoTStatusResponse,
+    dependencies=[Depends(require_auth)],
+)
+def get_iot_status() -> IoTStatusResponse:
+    """Return current IoT device statuses (simulated for demo)."""
+    now = datetime.now(timezone.utc)
+    servo = get_servo_controller()
+
+    devices = [
+        IoTDeviceStatus(
+            device_id="CAM-01",
+            device_name="Entry Camera",
+            device_type="camera",
+            status="online",
+            last_heartbeat=now,
+            connection_type="MQTT",
+            details="1080p @ 30fps | License plate detection active",
+        ),
+        IoTDeviceStatus(
+            device_id="CAM-02",
+            device_name="Exit Camera",
+            device_type="camera",
+            status="online",
+            last_heartbeat=now,
+            connection_type="MQTT",
+            details="1080p @ 30fps | License plate detection active",
+        ),
+        IoTDeviceStatus(
+            device_id="GATE-01",
+            device_name="Entry Gate Servo",
+            device_type="gate",
+            status="online" if servo.mode in ("mock", "arduino") else "offline",
+            last_heartbeat=now,
+            connection_type="Serial" if servo.mode == "arduino" else "Mock",
+            details=f"Mode: {servo.mode} | Auto-open: {'enabled' if settings.gate_auto_open else 'disabled'}",
+        ),
+        IoTDeviceStatus(
+            device_id="GATE-02",
+            device_name="Exit Gate Servo",
+            device_type="gate",
+            status="online" if servo.mode in ("mock", "arduino") else "offline",
+            last_heartbeat=now,
+            connection_type="Serial" if servo.mode == "arduino" else "Mock",
+            details=f"Mode: {servo.mode} | Auto-open: {'enabled' if settings.gate_auto_open else 'disabled'}",
+        ),
+        IoTDeviceStatus(
+            device_id="SENS-01",
+            device_name="Occupancy Sensor Array",
+            device_type="sensor",
+            status="online",
+            last_heartbeat=now,
+            connection_type="MQTT",
+            details="200 bay sensors | Ultrasonic detection",
+        ),
+        IoTDeviceStatus(
+            device_id="SENS-02",
+            device_name="Environmental Monitor",
+            device_type="sensor",
+            status="warning",
+            last_heartbeat=now,
+            connection_type="HTTP",
+            details="Temperature: 28°C | Humidity: 65% | Air Quality: Good",
+        ),
+    ]
+
+    return IoTStatusResponse(
+        devices=devices,
+        gateway_status="operational",
+    )

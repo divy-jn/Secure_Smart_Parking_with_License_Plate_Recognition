@@ -51,6 +51,8 @@ class Settings:
     arduino_port: str
     log_level: str
     gate_auto_open: bool
+    total_parking_spots: int
+    hourly_rate: float
 
 
 settings = Settings(
@@ -77,4 +79,6 @@ settings = Settings(
     arduino_port=os.getenv("ARDUINO_PORT", ""),
     log_level=os.getenv("LOG_LEVEL", "INFO"),
     gate_auto_open=_to_bool(os.getenv("GATE_AUTO_OPEN"), True),
+    total_parking_spots=int(os.getenv("TOTAL_PARKING_SPOTS", "200")),
+    hourly_rate=float(os.getenv("HOURLY_RATE", "5.0")),
 )
